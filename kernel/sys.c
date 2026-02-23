@@ -533,6 +533,14 @@ static int set_user(struct cred *new)
 	return 0;
 }
 
+/*
+ * SECURITY NOTE: This function deliberately does NOT fail set*uid() when
+ * NPROC is exceeded, deferring the failure to execve() via PF_NPROC_EXCEEDED.
+ * This creates a privilege DoS vector: an attacker who pushes a UID over its
+ * NPROC limit (via fork bomb) can cause privileged daemons doing setuid+exec
+ * to succeed at changing UID but fail at exec, leaving them in a broken
+ * intermediate state.  See SECURITY_ANALYSIS.md for full analysis.
+ */
 static void flag_nproc_exceeded(struct cred *new)
 {
 	if (new->ucounts == current_ucounts())

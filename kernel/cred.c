@@ -316,6 +316,14 @@ int copy_creds(struct task_struct *p, u64 clone_flags)
 #endif
 
 	p->cred = p->real_cred = get_cred(new);
+	/*
+	 * SECURITY NOTE: The return value of inc_rlimit_ucounts() is not
+	 * checked here.  The NPROC counter is unconditionally incremented,
+	 * even if the limit is already exceeded.  The actual overlimit check
+	 * happens separately in copy_process() via is_rlimit_overlimit(),
+	 * creating a TOCTOU window where concurrent forks can overshoot
+	 * the NPROC limit.  See SECURITY_ANALYSIS.md for full analysis.
+	 */
 	inc_rlimit_ucounts(task_ucounts(p), UCOUNT_RLIMIT_NPROC, 1);
 	get_cred_namespaces(p);
 

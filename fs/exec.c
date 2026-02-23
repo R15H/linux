@@ -1788,6 +1788,15 @@ static int do_execveat_common(int fd, struct filename *filename,
 	 * don't check setuid() return code.  Here we additionally recheck
 	 * whether NPROC limit is still exceeded.
 	 */
+	/*
+	 * SECURITY NOTE: This is the deferred NPROC enforcement point.
+	 * When set*uid() detects NPROC excess but doesn't fail (see
+	 * flag_nproc_exceeded in sys.c), it sets PF_NPROC_EXCEEDED
+	 * and the failure surfaces here at execve() time.  An attacker
+	 * can exploit this by maintaining a fork bomb to keep NPROC
+	 * exceeded, causing all setuid+exec flows to fail at this point.
+	 * See SECURITY_ANALYSIS.md for full analysis.
+	 */
 	if ((current->flags & PF_NPROC_EXCEEDED) &&
 	    is_rlimit_overlimit(current_ucounts(), UCOUNT_RLIMIT_NPROC, rlimit(RLIMIT_NPROC)))
 		return -EAGAIN;

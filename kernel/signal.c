@@ -399,6 +399,17 @@ void task_join_group_stop(struct task_struct *task)
 	task_set_jobctl_pending(task, mask | JOBCTL_STOP_PENDING);
 }
 
+/*
+ * SECURITY NOTE: sig_get_ucounts charges signal queue entries against the
+ * TARGET's ucounts, not the sender's.  The ucounts counter propagates up
+ * the user namespace hierarchy via inc_rlimit_get_ucounts().  This means
+ * processes inside a child user namespace consume the parent namespace's
+ * per-UID SIGPENDING budget.  An unprivileged user who creates a user
+ * namespace can exhaust the parent's SIGPENDING limit by queuing RT signals
+ * between processes within the child namespace, silently preventing RT signal
+ * delivery (POSIX timers, AIO, mq_notify) to same-UID processes in the
+ * parent namespace.  See SECURITY_ANALYSIS.md for full details.
+ */
 static struct ucounts *sig_get_ucounts(struct task_struct *t, int sig,
 				       int override_rlimit)
 {

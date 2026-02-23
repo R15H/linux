@@ -2085,6 +2085,16 @@ __latent_entropy struct task_struct *copy_process(
 	if (retval < 0)
 		goto bad_fork_free;
 
+	/*
+	 * SECURITY NOTE: This NPROC check is non-atomic with the
+	 * inc_rlimit_ucounts() call in copy_creds() above, creating a
+	 * TOCTOU race where concurrent forks can overshoot RLIMIT_NPROC.
+	 * Combined with the deferred NPROC check in set*uid() (see
+	 * flag_nproc_exceeded in sys.c), an attacker can use a fork bomb
+	 * to cause privileged daemons (sshd, crond) to fail at execve()
+	 * after a successful setuid transition, denying service to the
+	 * targeted UID.  See SECURITY_ANALYSIS.md for full analysis.
+	 */
 	retval = -EAGAIN;
 	if (is_rlimit_overlimit(task_ucounts(p), UCOUNT_RLIMIT_NPROC, rlimit(RLIMIT_NPROC))) {
 		if (p->real_cred->user != INIT_USER &&
